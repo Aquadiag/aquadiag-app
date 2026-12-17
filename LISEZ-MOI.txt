@@ -1,3 +1,5 @@
+Hébergement (depuis le 2026-12-17) : GitHub Pages, dépôt Aquadiag/aquadiag-app, adresse https://aquadiag.github.io/aquadiag-app/ . Chaque nouvelle version est publiée en poussant ce dépôt (plus de zip à déposer sur Netlify).
+
 AQUADIAG RÉSEAUX – APPLICATION DE PILOTAGE (avec synchronisation)
 
 ÉTAPE A – CRÉER LA BASE EN LIGNE (Supabase, gratuit, ~5 min)
