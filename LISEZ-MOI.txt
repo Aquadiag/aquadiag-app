@@ -208,3 +208,4 @@ v110 (2026-12-17) : rapport — 5 infos obligatoires (outils, lieu de la fuite, 
 v111 (2026-12-17) : « ✏️ Corriger » dans le pense-bête : tant que l'équipe n'a rien envoyé, la carte revient « à valider » avec tes réponses déjà remplies ; tu changes le prix d'un devis, le rapport ou tes infos, puis tu revalides (PDF refaits).
 v112 (2026-12-17) : le numéro de version s'affiche en haut de l'onglet Équipe.
 v113 (2026-12-17) : l'appli va toujours chercher la dernière version (plus d'attente de 10 minutes après une mise à jour).
+v114 (2026-12-17) : nouvelle liste d'outils : Détecteur acoustique, Aiguille détectable, Aiguille acoustique, Caméra thermique, Gaz traceur, Manomètre (anciens noms convertis).
