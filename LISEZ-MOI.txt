@@ -1,0 +1,201 @@
+AQUADIAG RÉSEAUX – APPLICATION DE PILOTAGE (avec synchronisation)
+
+ÉTAPE A – CRÉER LA BASE EN LIGNE (Supabase, gratuit, ~5 min)
+ 1. Crée un compte sur https://supabase.com puis "New project" (nom : aquadiag, région : Europe/Paris ou Frankfurt, note le mot de passe de la base).
+ 2. Menu "SQL Editor" > New query > colle le contenu du fichier supabase.sql > Run.
+ 3. Menu "Project Settings" > "API" : copie "Project URL" et la clé "anon public".
+ 4. Ouvre le fichier config.js avec le Bloc-notes et colle les deux valeurs entre les guillemets. Enregistre.
+
+ÉTAPE B – METTRE EN LIGNE (Netlify, gratuit, ~2 min)
+ 1. https://app.netlify.com/drop > glisse-dépose le DOSSIER "aquadiag-app" (après modification de config.js).
+ 2. Netlify donne une adresse https (renommable dans "Site settings"). Option : ton domaine, ex. pilotage.aquadiag.fr.
+
+ÉTAPE C – CRÉER TON COMPTE PUIS FERMER LES INSCRIPTIONS
+ 1. Ouvre l'adresse, clique "Créer mon compte" (email + mot de passe), confirme l'email reçu, puis "Se connecter".
+ 2. Dans Supabase : Authentication > Providers (ou Sign In / Providers) > Email > désactive "Allow new users to sign up".
+    => Toi seul pourras te connecter.
+
+ÉTAPE D – INSTALLER SUR LE TÉLÉPHONE
+ - iPhone : adresse dans Safari > Partager > "Sur l'écran d'accueil".
+ - Android : adresse dans Chrome > menu ⋮ > "Installer l'application".
+ Connecte-toi avec le même compte sur téléphone et ordinateur : tout est synchronisé.
+
+À SAVOIR
+ - Hors ligne, tu peux continuer à saisir : l'envoi se fait au retour du réseau.
+ - Évite de modifier les mêmes données sur deux appareils en même temps hors ligne : la dernière version envoyée l'emporte.
+ - Mise à jour de l'app : redépose le dossier sur Netlify (même site).
+ - Si config.js est vide, l'app marche en mode local (sans compte, sans synchro).
+
+NOUVEAUTÉS DE CETTE VERSION
+ - Onglets : Vue d'ensemble, Clients, Devis, Factures, Charges, Trésorerie.
+ - Clients : code postal, RDV, suivi, carte des zones d'intervention (la carte demande une connexion internet).
+ - Devis et factures : recherche par nom, PDF à télécharger (logo et coordonnées à renseigner dans Trésorerie > Mon entreprise).
+ - Charges : essence et repas avec photo du ticket (les photos restent sur l'appareil qui les a prises), totaux du mois et part du chiffre d'affaires dans la Vue d'ensemble.
+ - Pour mettre à jour : redépose le dossier sur Netlify (même site). Tes données ne sont pas effacées.
+
+PHOTOS SYNCHRONISÉES ENTRE APPAREILS
+Dans Supabase > SQL Editor, colle le contenu de supabase-photos.sql puis Run (une seule fois).
+Les photos (tickets, rapports) sont ensuite envoyées sur ton espace privé et visibles sur tous tes appareils.
+
+SÉCURITÉ : FERMER LES INSCRIPTIONS (à faire une fois, après avoir créé TON compte)
+Supabase > Authentication > Sign In / Providers (ou Settings) > désactive « Allow new users to sign up ».
+Ainsi personne d'autre ne peut créer de compte sur ton application.
+
+NOUVEAUTÉS : TVA figée par document, sauvegarde/restauration, relances de factures,
+contrats récurrents, catalogue de prestations, objectif de CA, échéances matériel/assurances, kilomètres.
+
+
+NOUVEAUTÉS (version du 13/11)
+- Bouton ✏️ Modifier sur les clients, devis, factures, charges, mouvements bancaires, crédits.
+- Rappels TVA / impôt dans « À faire » : règle ton régime de TVA (mensuel, trimestriel, annuel) et le jour limite dans Trésorerie > Réglages. Le bouton « Fait » ajoute le montant à « TVA déjà reversée ».
+- Trésorerie > « Contrôle avec ma banque » : saisis ton solde réel, l'appli montre l'écart. Tu peux importer le relevé CSV de ta banque pour pointer les lignes manquantes.
+- Trésorerie > « Prévisionnel de trésorerie · 12 mois » avec PDF pour la banque.
+- Devis et factures : bouton « Création guidée, étape par étape ».
+- Trésorerie > Export du mois > « Alléger le stockage » : supprime les photos d'un mois déjà exporté.
+
+NOUVEAU STYLE (16/11) : refonte visuelle façon "Dashboard V29" (sidebar sombre, corail, animations). Aucune donnée ni fonction modifiée.
+MA JOURNEE (16/11) : en haut de l’accueil, une carte résume RDV et interventions du jour, actions à traiter et 7 prochains jours.
+HEURES (16/11) : heure facultative sur les RDV devis et les interventions ; Ma journée est triée par heure.
+Correctif 16/11 : écran noir au démarrage (animation d’ouverture) corrigé.
+SANS CONNEXION (16/11) : provisoire. Pour réactiver la connexion : dans config.js, supprimer ",sansConnexion:true" puis redéployer.
+Connexion réactivée (16/11).
+Correctif 16/11 : montants saisis avec espace ou € (ex. 2 500,00 €) maintenant acceptés ; premier mois vide = aujourd’hui.
+PREVISIONNEL (16/11) : durée au choix (6 à 36 mois), salaire brut + charges patronales (déductible), prévisions datées (entrées/sorties), essence et repas conservés.
+PEAGE (16/11) : nouvelle rubrique Péage dans Charges (tickets, photo, total du mois, tableau mois par mois, prévisionnel).
+TVA SUR LES TICKETS (25/11) : taux de TVA par ticket (plusieurs taux possibles), calcul automatique, déduite de la TVA à reverser.
+CREDIT DE TVA (27/11) : la TVA à reverser peut être négative (crédit) ; remboursement enregistrable.
+RAPPORT REFAIT (30/11) d'après les bonnes pratiques d'Aquareport : synthèse en haut, chapitres numérotés (infos, constat des dégâts, investigations, localisation, conclusion, préconisations, annexe), photos classées par chapitre avec légende, donneur d'ordre / n° de sinistre, mesures chiffrées, limites de la mission et zone de signature. Les anciens rapports se regénèrent avec la nouvelle mise en page.
+MODIFIER UN RAPPORT : bouton ✏️ dans la liste des rapports (textes, légendes des photos). Le PDF se refait avec les changements.
+IA DE CORRECTION : bouton « ✨ Corriger et reformuler » sous chaque texte du rapport et « Tout corriger » à la dernière étape. Sans activation, l'appli fait une correction simple (accents, majuscules, ponctuation, fautes courantes). Pour l'IA complète : voir le fichier IA_activation.txt (fonction Supabase "corriger" + clé Anthropic dans les secrets Supabase).
+IMPÔT / DÉDUCTIBLE (02/12) : chaque ticket (essence, repas, péage), chaque charge récurrente et chaque sortie bancaire a maintenant un choix « déductible des impôts ». L'impôt (IS) = taux x (CA facturé HT de l'année - charges déductibles de l'année, en HT). Bouton ✔ Oui / ✘ Non dans les tableaux pour changer après coup. Les anciennes lignes restent déductibles par défaut.
+CE QUE JE GAGNE (02/12) : la carte ne compte plus que les charges déductibles (HT). Onglet Charges > Mois par mois : nouvelle colonne « Total déductible » (tickets cochés Oui + part déductible des charges récurrentes + sorties bancaires cochées Oui), et ratio « Déductible / CA ».
+DÉTAIL DU CALCUL (02/12) : onglet Trésorerie, clique sur « TVA à reverser » (ou Crédit de TVA), « Total charges mensuel », « Impôt » ou « Total disponible » : une fenêtre montre le calcul ligne par ligne (ce qui est compté, ce qui est exclu).
+
+--- Nouveau logo (v68) ---
+- Icône de l'app (écran d'accueil) et logo de l'en-tête : loupe + goutte.
+- Rapports PDF : bandeau dégradé bleu nuit avec le logo Aquadiag Réseaux.
+- Devis et factures : le logo s'imprime en haut à gauche (si tu n'as pas envoyé ton propre logo dans « Mon entreprise »).
+- Pour voir la nouvelle icône sur le téléphone : supprime l'ancienne icône de l'écran d'accueil puis réinstalle l'app depuis le navigateur.
+
+--- Rappel mise de côté de l'IS (v69) ---
+- Dans « Ma journée », le dernier jour ouvré de chaque mois (affiché 3 jours avant), une ligne « Mettre de côté l'impôt sur les sociétés de <mois> » avec le montant estimé du mois. Bouton « Fait » pour la ranger.
+
+--- Emprunts et amortissements (v70) ---
+- Onglet Charges > « Emprunts · calcul automatique » : saisis montant, taux, durée, assurance. Le CRM compte la mensualité complète dans tes dépenses, mais ne déduit des impôts que les intérêts (qui baissent chaque mois) + l'assurance. Un tableau d'amortissement de l'emprunt est affiché.
+- Onglet Charges > « Matériel et véhicule · amortissement » : saisis le bien (prix HT, durée). Une part mensuelle est déduite de ton bénéfice avant impôt, sans être une dépense du mois.
+- Si tu avais déjà saisi ton crédit en « charge récurrente », supprime-le pour ne pas le compter deux fois.
+- Dans Trésorerie, décoche « déductible » pour l'achat du matériel lui-même.
+
+--- Prévisionnel à la demande (v71) ---
+- Trésorerie : le prévisionnel n'est plus affiché en permanence. Une carte compacte donne le point bas, avec les boutons « Ouvrir le prévisionnel » (fenêtre complète) et « PDF pour la banque ».
+
+--- Export pour l'expert-comptable (v72) ---
+- Trésorerie > « Export du mois » : nouvelle case « Fichiers pour l'expert-comptable ». Le zip contient un dossier Comptabilité avec 5 fichiers CSV (ouvrables dans Excel) : synthèse, ventes, achats et tickets, banque, emprunts / fixes / amortissements. Les photos de tickets et les PDF restent dans le même zip.
+
+--- Emprunts : colonnes détaillées (v74) ---
+- Mensualité hors assurance, assurance, total payé, intérêts, total déductible (intérêts + assurance), capital remboursé, capital restant dû et numéro d'échéance, dans le résumé et dans le tableau complet (avec ligne de total).
+
+--- v75 : Récap pour le site ---
+Onglet Rapports > bouton « 🌐 Récap site » : prépare un dossier (texte + photos réenregistrées sans GPS) avec la commune, un titre, le problème, le déroulé, le résultat. L'accord du client doit être coché. Aucun nom ni adresse dans le dossier.
+
+--- v77 : la signature du devis sur téléphone (v76) a été retirée à la demande de Lucas. Fonctions identiques à la v75.
+
+--- v78 : onglet Équipe ---
+- Nouvel onglet « Équipe » : Néa, Eva, Jacques, Léo et Hugo y déposent leurs propositions (nouveau client, devis, facture, rapport, mail reçu, rendez-vous…).
+- Pour chaque proposition : « Créer » (c'est l'application qui crée le client, le devis ou la facture, avec sa propre numérotation), « Ouvrir dans l'assistant rapport » (textes préremplis, tu ajoutes tes photos), ou « Refuser / à retoucher » avec un mot pour l'équipe.
+- L'équipe ne modifie jamais tes données : elle écrit seulement dans sa boîte (table equipe_boite).
+- À faire une fois : Supabase > SQL Editor > colle supabase-equipe.sql > Run. Puis redépose le dossier sur Netlify.
+
+--- v79 : les bureaux de l'équipe en page d'accueil ---
+- En haut de l'accueil : les bureaux vus du dessus, avec cinq pôles (Direction, Communication, Vente, Comptabilité, Technique).
+- Touche le logo : Néa parle (voix du téléphone), puis la caméra passe de pôle en pôle. Chaque agent montre une carte calculée avec tes vraies données : propositions à valider et RDV du jour, avis à demander, devis en attente, factures à encaisser et CA du mois, interventions à venir.
+- Touche un pôle pour y aller directement. Boutons Pause, Suivant, Voix/Muet. « Ouvrir l'onglet Équipe » à la fin.
+- Si l'équipe a écrit ses phrases du jour (table equipe_jour), ce sont elles que les agents disent.
+- Nouveau fichier office.js : à garder dans le dossier. Relance supabase-equipe.sql (sans risque) pour créer la table equipe_jour.
+
+--- v80 : relances par l'équipe ---
+- Jacques (devis) et Léo (factures) rédigent les relances aux dates prévues par tes réglages. Elles arrivent dans l'onglet Équipe.
+- « Valider et envoyer » : l'application compte la relance (comme le bouton « Fait ») et l'équipe envoie le mail.
+- Sécurités : refus automatique si le devis n'est plus en attente, si la facture est payée, ou si tu as déjà fait cette relance toi-même.
+- À faire une fois : recolle supabase-equipe.sql dans Supabase (SQL Editor > Run), puis redépose le dossier sur Netlify.
+
+v81 – SMS d'avis par l'onglet Équipe
+- Après l'envoi du rapport et de la facture, l'équipe dépose le SMS de demande d'avis dans l'onglet Équipe.
+- Tu touches « Valider et envoyer » : l'application note la demande, l'équipe envoie le SMS.
+- 3 jours après (réglage « avisJ »), même chose pour la relance, une seule fois.
+- Déjà noté (par toi dans Ma journée ou avant) : l'application refuse, tu touches « Refuser ».
+- Pas de changement Supabase.
+
+v82 – Rapport et facture faits et envoyés par l'équipe
+- Sur la fiche du client : tes notes (« Grandes lignes ») + tes photos, puis « Intervention terminée » avec le paiement.
+- Au point du jour, Hugo écrit le rapport (modèle de l'application), Léo la facture.
+- Onglet Équipe : une seule carte « Rapport + facture à envoyer ». Tu relis, tu touches « Créer et envoyer ».
+- L'application crée la facture (numéro suivant) et le rapport avec tes photos, fait les 2 PDF et les met en ligne 7 jours dans ton espace privé.
+- L'équipe les télécharge et envoie le mail au client, puis s'occupe du SMS d'avis.
+- Supabase : colle supabase-equipe.sql (ajoute la sorte « envoi »). Le stockage « photos » doit exister (supabase-photos.sql).
+
+v83 – L'équipe travaille presque seule
+- Pastille rouge sur l'onglet Équipe : ce qui t'attend.
+- Mails : Jacques lit tout, met les pubs à la corbeille, te propose un récap et une réponse → « Valider et envoyer ».
+- Devis : « Créer et envoyer » (PDF fait par l'application, mail envoyé par l'équipe). Relances par mail automatiques (3, 5, 15 jours) + un SMS préparé pour toi.
+- Devis accepté par mail ou RDV réservé : l'application se met à jour toute seule. Rappel du RDV au client la veille.
+- Jour du RDV (Ma journée) : « Payé ? » + « RDV réalisé » → la facture est créée depuis le devis, puis la fiche s'ouvre : notes + photos → « Tout est prêt → envoyer à Hugo ».
+- Hugo prépare rapport + facture + mail → tu vérifies → « Créer et envoyer ». Puis SMS d'avis prêt (📱 Ouvrir dans mes SMS). 3 jours après : « Avis déjà reçu » ou SMS de relance. Le client est clôturé si la facture est payée.
+- Factures échues (Ma journée) : regarde ton compte → « Reçu » ou « Rien reçu → Léo relance » (mail automatique, ton selon la relance 1, 2 ou 3).
+- Accueil : Léo dit chaque jour le CA du mois, les charges, l'impôt estimé et ce qu'il te reste.
+- Supabase : colle les 2 nouvelles lignes de supabase-equipe.sql (statut « auto »).
+
+v84 – « ✉️ Jacques l'envoie » dans l'onglet Devis
+- Sur chaque devis « Envoyé » pas encore parti : touche « ✉️ Jacques l'envoie », confirme l'adresse.
+- L'application fait le PDF, Jacques l'envoie par mail au prochain point du jour. Le devis affiche alors « ✉️ Jacques · date ».
+
+--- v85 ---
+Devis envoyés par Jacques : l'onglet Devis affiche « ⏳ En attente d'envoi » tant que le mail n'est pas parti, puis « ✉️ Envoyé le … » quand l'équipe l'a envoyé. Le client passe à « Devis envoyé » à ce moment-là.
+Onglet Équipe : le mot écrit sous une carte est lu par l'équipe quel que soit le bouton. Ce qu'il demande revient en nouvelle carte à valider.
+
+--- v86 ---
+Bouton « 🎙️ Parler à l'équipe » (en bas à droite) : dicte une demande avec le micro du clavier et ajoute jusqu'à 4 photos. L'application vérifie tout de suite chaque photo (floue, trop sombre, vide) et te dit de la reprendre ; elle te prévient aussi si tu parles d'un ticket sans photo. L'équipe répond au passage suivant, sous ton message. Une note de frais revient en carte « Dépense » : « Ajouter la dépense » la range dans tes charges avec la photo du ticket.
+Supabase : les types « demande » et « charge » sont ajoutés (fait).
+
+--- v87 ---
+Relances de devis : comptées à partir du jour où le devis est vraiment parti (et plus de la date du devis). Un devis en attente d'envoi n'est pas relancé.
+
+--- v88 ---
+Civilité : « Monsieur ou Madame ? » demandé à la création du client (et modifiable dans la fiche). Mails de devis, relances, factures, avis et SMS commencent par « Bonjour Monsieur X » ou « Bonjour Madame X ». « Jacques l'envoie » demande la civilité si elle manque.
+
+--- v89 ---
+Photo de la facture et magasin sur les mouvements bancaires (Tréso) et les biens amortis ; magasin sur les tickets. Export du mois : dossier « Justificatifs d'achat » avec des fichiers nommés « date - magasin - achat - montant € ». Les fichiers comptables donnent le magasin et le nom du justificatif. Léo : un outil à 500 € HT ou plus donne une sortie non déductible + un amortissement, avec la même photo.
+
+--- v90 ---
+Tréso : une sortie déductible de 500 € HT ou plus affiche une alerte « Matériel : amortir sur 5 ans » (crée l'amortissement avec la même photo et rend la sortie non déductible) ou « Non, c'est déductible ».
+
+--- v91 ---
+Rapport dicté : les photos jointes dans « Parler à l'équipe » entrent dans le rapport (avec la légende et la catégorie écrites par Hugo) et dans la fiche du client. La carte « Rapport + facture » les montre avant « Créer et envoyer ».
+
+--- v92 ---
+Parler à l'équipe : réponse automatique de l'application tout de suite (qui s'en occupe, à quelle heure, état des photos) et questions avant l'envoi (quel client, c'est payé ?, matériel ou fourniture, photo du ticket). Le travail de fond reste fait au passage suivant.
+
+--- v93 ---
+Carte « Rapport + facture » : bouton « ✏️ Modifier le rapport » pour corriger toi-même le rapport (tous les champs, méthodes), les légendes des photos et le mail avant « Créer et envoyer ».
+
+v94 (2026-12-14) : un RDV pris sur ta page Google Agenda arrive dans le calendrier de l'application (Intervention · client, avec l'heure). Corrigé : quand l'application se synchronisait au même moment, la mise à jour de l'équipe pouvait être effacée.
+
+v95 (2026-12-15) : synchro sûre entre tes appareils. Un appareil resté fermé longtemps ne peut plus écraser une version plus récente : l'application fusionne les deux (un même élément garde la version la plus récente, ce qui n'existe que sur l'appareil est ajouté). La version de l'appareil est aussi gardée de côté (aq_copie). Au premier lancement de la v95, chaque appareil remet dans le cloud ce qu'il a en plus.
+
+v96 (2026-12-15) : ce que tu supprimes reste supprimé, même si un autre appareil l'avait encore. Au premier lancement, un appareil prend la version du cloud (il ne remet plus ses anciens éléments).
+
+v97 (2026-12-15) : quand un client déjà enregistré donne une autre adresse par mail, l'équipe met sa fiche à jour toute seule (adresse, code postal, commune). L'ancienne adresse reste écrite dans la fiche. Son mail et son téléphone ne changent jamais ainsi : l'équipe te le signale.
+
+v98 (2026-12-15) : la carte devis de Jacques montre « Ce que le client nous a dit » et le bouton s'appelle « Valider et envoyer » : l'application numérote et fait le PDF, le devis passe en « ⏳ En attente d'envoi » et part tout seul au prochain point du jour. Le nouveau téléphone d'un client se reporte aussi seul dans sa fiche (l'ancien reste écrit).
+
+v99 (2026-12-15) : l'onglet Équipe ne montre plus que les cartes qui t'attendent. Les cartes traitées disparaissent de l'écran (l'équipe en garde la trace pour ne rien refaire en double).
+
+v100 (2026-12-15) : une facture payée affiche « Payée le … par carte bancaire » (et plus « À payer avant… »). Le résumé du rapport ne coupe plus une préconisation numérotée après « 1. ». Un RDV enregistré après « RDV réalisé » ne remet plus le client en « Intervention planifiée ».
+
+v101 (2026-12-15) : le jour de l'intervention, touche-la (dans « Ma journée » ou dans le calendrier) ou son bouton « 🧾 Lancer la facture » : l'application t'emmène sur la zone « Payé ? / ✅ RDV réalisé », qui s'allume. La facture se crée à partir du devis, sans erreur possible.
+
+v102 (2026-12-15) : « ✅ RDV réalisé » crée la facture puis ouvre tout de suite la fiche du client sur l'étape rapport (notes à écrire ou dicter, photos, « Tout est prêt → envoyer à Hugo »). Si tu passes directement par la fiche, la facture se crée quand même à partir du devis accepté. Hugo prépare rapport, facture et mail au point du jour suivant.
+v103 (2026-12-15) : RDV déplacé ou annulé. Si un rendez-vous change de date dans ton agenda Google, le point du jour met la nouvelle date dans l'application (calendrier, « Ma journée », rappel de la veille). Si le client annule sur la page de réservation, l'application retire la date du devis (il reste accepté), remet le client à « Devis envoyé » et le point du jour lui renvoie le lien pour reprendre un créneau. Une intervention déjà facturée n'est jamais touchée.
+v104 (2026-12-16) : quand un nouveau contact réserve sur ta page Google, le point du jour crée sa fiche toute seule (nom, mail, téléphone, adresse, problème décrit) et met son RDV dans le calendrier. Si une fiche existe déjà avec le même mail ou le même nom, seules les cases vides sont remplies. La civilité n’est jamais devinée : tu la mets toi-même.
+v105 (2026-12-16) : sur une carte « Devis » de l’équipe, une case « Prix HT » : tu choisis le prix (et tu peux changer le nom de la prestation) avant « Valider et envoyer ». Sans prix, le devis ne part pas. Le mail du devis contient le lien pour réserver : une demande de rendez-vous d’un nouveau contact ne reçoit plus le lien seul, elle passe d’abord par le devis.
+v106 (2026-12-16) : quand un RDV réservé devient l’intervention d’un devis accepté, il n’apparaît plus deux fois dans le calendrier.
