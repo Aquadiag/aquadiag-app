@@ -210,3 +210,4 @@ v112 (2026-12-17) : le numéro de version s'affiche en haut de l'onglet Équipe.
 v113 (2026-12-17) : l'appli va toujours chercher la dernière version (plus d'attente de 10 minutes après une mise à jour).
 v114 (2026-12-17) : nouvelle liste d'outils : Détecteur acoustique, Aiguille détectable, Aiguille acoustique, Caméra thermique, Gaz traceur, Manomètre (anciens noms convertis).
 v115 (2026-12-17) : Trésorerie, sous « Total disponible » : + ou − depuis le dernier jour du mois passé, avec le solde de ce jour-là.
+v116 (2026-12-17) : Trésorerie plus lisible sur téléphone : notes d'aide rangées dans un « i » à toucher, titres, montants et champs plus grands.
