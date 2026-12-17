@@ -1103,9 +1103,22 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
  if(a==="voir"){PAR=null;tab="equipe";render()}});
 document.addEventListener("input",e=>{if(PAR&&e.target.id==="par-t")PAR.txt=e.target.value});
 document.addEventListener("change",e=>{if(PAR&&e.target.id==="par-ph"&&e.target.files.length){const t=$("#par-t");if(t)PAR.txt=t.value;PAR.msg="";PAR.force=false;parAdd([...e.target.files])}});
+/* Pense-bête : ce que le patron a donné à l'équipe et qu'elle fera au prochain passage */
+const PB_DEPUIS="2026-12-17T14:00:00Z";
+function pbList(){const L=[],hm=t=>{const d=new Date(t);return d.toLocaleDateString("fr-FR",{day:"numeric",month:"short"})+" à "+d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})};
+ EQ.forEach(x=>{const c=x.contenu||{};if(c.fait_le)return;
+  if(x.sorte==="demande"){if(x.statut==="valide"&&x.created_at>PB_DEPUIS&&!EQ.some(y=>(y.contenu||{}).reponse_a===x.id))L.push(["🎙️","Ta demande : "+String(c.texte||"").split("\n")[0].slice(0,90),"dictée le "+hm(x.created_at)]);return}
+  if(!x.traite_le||x.traite_le<PB_DEPUIS)return;
+  if(x.sorte==="devis"&&x.statut==="valide"&&c.doc&&S.devis.some(d=>d.id===c.doc&&d.envOk))return;
+  if(x.statut==="valide")L.push(["✅",x.titre,"validé le "+hm(x.traite_le)+(x.note_patron?" · ton mot : « "+x.note_patron+" »":"")]);
+  else if(x.statut==="refuse")L.push(["↩️",x.titre,"refusé le "+hm(x.traite_le)+" : à refaire"+(x.note_patron?" (« "+x.note_patron+" »)":"")]);
+  else if(x.note_patron&&x.statut!=="auto")L.push(["💬",x.titre,"ton mot du "+hm(x.traite_le)+" : « "+x.note_patron+" »"])});
+ S.clients.forEach(k=>{if(k.fin&&k.fin.pret&&!k.fin.fait&&!EQ.some(y=>y.sorte==="envoi"&&(y.contenu||{}).client===k.nom&&y.created_at>(k.fin.le||"")))L.push(["📝","Notes et photos de "+k.nom+" envoyées à Hugo","le "+fr(k.fin.le)+(k.fin.fid?" · facture "+k.fin.fid:"")+" · rapport + facture + mail à valider ici ensuite"])});
+ return L}
+function pbHTML(){const L=pbList();if(!L.length)return"";return `<div class="card" style="border-left:4px solid #f2a900"><h2>📌 Pense-bête · ${L.length} chose${L.length>1?"s":""} pour l’équipe</h2><p class="hint" style="margin:0 0 6px">C’est bien enregistré ✓ L’équipe s’en occupe au prochain point du jour, ${parNext()}. Ça disparaît d’ici une fois fait.</p>${L.map(([i,t,d])=>`<div class="todo"><span>${i} <b>${esc(t)}</b><br><small style="color:var(--mut)">${esc(d)}</small></span></div>`).join("")}</div>`}
 function eqView(){if(!EQon){EQon=true;eqLoad()}
  const todo=EQ.filter(x=>x.statut==="a-valider"&&x.sorte!=="demande"),done=EQ.filter(x=>x.statut!=="a-valider"&&x.sorte!=="demande").slice(0,20);
- return `${flashH()}<div class="card"><div class="eqh"><div><small>L’équipe</small><h2>${todo.length?todo.length+" proposition"+(todo.length>1?"s":"")+" à valider":"Rien à valider"}</h2></div><button class="btn l" data-eq="reload">Actualiser</button></div>
+ return `${flashH()}${pbHTML()}<div class="card"><div class="eqh"><div><small>L’équipe</small><h2>${todo.length?todo.length+" proposition"+(todo.length>1?"s":"")+" à valider":"Rien à valider"}</h2></div><button class="btn l" data-eq="reload">Actualiser</button></div>
  <p class="eqp">Néa, Eva, Jacques, Léo et Hugo déposent ici leur travail. Rien n’entre dans tes clients, devis, factures ou rapports sans ton « Créer ». Seuls partent seuls les messages que tu as autorisés (relances, lien d’agenda, rappel de RDV) ; le reste attend ton accord ici.</p>${EQst?`<div class="empty">${esc(EQst)}</div>`:""}</div>
  ${todo.map(x=>eqCard(x,true)).join("")}`}
 function eqApply(x){const c=x.contenu||{};let ref="";
