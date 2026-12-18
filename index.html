@@ -287,7 +287,7 @@ const fr=d=>d?d.split("-").reverse().join("/"):"";
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const MENT="Paiement à 30 jours. Pénalités de retard : trois fois le taux d’intérêt légal. Indemnité forfaitaire de recouvrement pour les professionnels : 40 €. Pas d’escompte pour paiement anticipé.";
 const DEF=()=>({clients:[],devis:[],factures:[],tresos:[],charges:[],rec:[],prets:[],immos:[],rapports:[],avis:{},contrats:[],echeances:[],km:[],catalogue:[],geo:{},p:{tva:.2,delai:30,solde:0,prov:.25,is1:.15,seuil:42500,is2:.25,obj:0,ikm:0,avisJ:3,r:[3,5,15],rf:[0,7,15],tvaRev:0,ent:{nom:"Aquadiag Réseaux",adresse:"",cp:"",ville:"",tel:"",email:"",siret:"",iban:"",mentions:MENT,avis:"",logo:"",lw:0,lh:0}}});
-let S=DEF(),tab="home",armed=false,M=null,flash="",LB=null,ENTER=true,calM=new Date().toISOString().slice(0,7),calD=null;
+let S=DEF(),tab=(()=>{try{const q=new URLSearchParams(location.search).get("tab");return q==="equipe"?q:"home"}catch(e){return"home"}})(),armed=false,M=null,flash="",LB=null,ENTER=true,calM=new Date().toISOString().slice(0,7),calD=null;
 const CFG=window.AQ_CONFIG||{},CLOUD=!CFG.sansConnexion&&!!(CFG.url&&CFG.key&&window.supabase);
 const sb=CLOUD?supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true}}):null;
 let user=null,sync=CLOUD?"Connexion…":"Mode local (données sur cet appareil)",authErr="",pushT=null,busy=false;
@@ -1134,10 +1134,33 @@ function pbList(){const L=[],hm=t=>{const d=new Date(t);return d.toLocaleDateStr
  S.clients.forEach(k=>{if(k.fin&&k.fin.pret&&!k.fin.fait&&!EQ.some(y=>y.sorte==="envoi"&&(y.contenu||{}).client===k.nom&&y.created_at>(k.fin.le||"")))L.push(["📝","Notes et photos de "+k.nom+" envoyées à Hugo","le "+fr(k.fin.le)+(k.fin.fid?" · facture "+k.fin.fid:"")+" · rapport + facture + mail à valider ici ensuite"])});
  return L}
 function pbHTML(){const L=pbList();if(!L.length)return"";return `<div class="card" style="border-left:4px solid #f2a900"><h2>📌 Pense-bête · ${L.length} chose${L.length>1?"s":""} pour l’équipe</h2><p class="hint" style="margin:0 0 6px">C’est bien enregistré ✓ L’équipe s’en occupe au prochain point du jour, ${parNext()}. Ça disparaît d’ici une fois fait.</p>${L.map(([i,t,d,id])=>`<div class="todo"><span>${i} <b>${esc(t)}</b><br><small style="color:var(--mut)">${esc(d)}</small></span>${id?`<button class="btn l" data-eq="corr" data-id="${esc(id)}">✏️ Corriger</button>`:""}</div>`).join("")}<p class="hint" style="margin:6px 0 0">✏️ Corriger : la carte revient « à valider », rien ne part tant que tu ne l’as pas revalidée.</p></div>`}
+/* Notifications sur le téléphone quand l'équipe dépose une carte pour le patron */
+const NT_URL=(CFG.url||"")+"/functions/v1/notif-equipe";let NT={st:"?",busy:false};
+const ntIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent),ntStandalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+async function ntRefresh(){try{if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){NT.st=ntIOS()&&!ntStandalone()?"ios-ecran":"non";return}
+ if(Notification.permission==="denied"){NT.st="refuse";return}const r=await navigator.serviceWorker.ready,sub=await r.pushManager.getSubscription();NT.st=sub&&Notification.permission==="granted"?"actif":"off"}catch(e){NT.st="off"}finally{if(tab==="equipe")render()}}
+const b64u=s=>{const p="=".repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+async function ntOn(){if(!sb||!user){toast("Connecte-toi d’abord");return}if(NT.busy)return;NT.busy=true;render();
+ try{const perm=await Notification.requestPermission();if(perm!=="granted"){NT.st=perm==="denied"?"refuse":"off";toast("Notifications non autorisées");return}
+  const r=await navigator.serviceWorker.ready,k=await (await fetch(NT_URL)).json();let sub=await r.pushManager.getSubscription();
+  if(!sub)sub=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(k.cle)});const j=sub.toJSON();
+  const{error}=await sb.from("push_abos").upsert({user_id:user.id,endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,appareil:(ntIOS()?"iPhone":"Téléphone")+" · "+td()},{onConflict:"endpoint"});if(error)throw error;
+  NT.st="actif";toast("Notifications activées ✓");ntTest(true)}
+ catch(e){toast("Activation impossible : réessaie (connexion internet)");NT.st="off"}finally{NT.busy=false;render()}}
+async function ntTest(quiet){try{const{data}=await sb.auth.getSession(),t=data&&data.session&&data.session.access_token;const r=await (await fetch(NT_URL,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},body:JSON.stringify({test:true})})).json();if(!quiet)toast(r.envoyees?"Notification d’essai envoyée ✓":"Pas d’envoi : réactive les notifications")}catch(e){if(!quiet)toast("Essai impossible : pas de connexion")}}
+async function ntOff(){try{const r=await navigator.serviceWorker.ready,sub=await r.pushManager.getSubscription();if(sub){const ep=sub.endpoint;await sub.unsubscribe();if(sb)await sb.from("push_abos").delete().eq("endpoint",ep)}NT.st="off";toast("Notifications coupées sur ce téléphone")}catch(e){toast("Réessaie")}render()}
+function ntHTML(){if(!sb)return"";if(NT.st==="?"){ntRefresh();return""}
+ const box=(t,b)=>`<div class="eqt" style="margin:8px 0">${t}${b?`<div class="eqb" style="margin-top:8px">${b}</div>`:""}</div>`;
+ if(NT.st==="actif")return box("🔔 <b>Notifications activées</b> sur ce téléphone : tu es prévenu quand l’équipe a une carte pour toi.",`<button class="btn l" data-nt="test">Envoyer un essai</button><button class="btn l" data-nt="off">Couper</button>`);
+ if(NT.st==="ios-ecran")return box("🔔 <b>Pour recevoir les notifications</b> : ouvre l’appli depuis son icône sur l’écran d’accueil (Safari › Partager › Sur l’écran d’accueil), puis reviens ici.","");
+ if(NT.st==="non")return box("🔔 Ce navigateur ne sait pas recevoir de notifications. Sur iPhone : iOS 16.4 ou plus récent, appli ouverte depuis l’écran d’accueil.","");
+ if(NT.st==="refuse")return box("🔕 <b>Notifications bloquées</b> pour l’appli. Sur iPhone : Réglages › Notifications › Aquadiag › Autoriser. Puis reviens ici.","");
+ return box("🔔 <b>Être prévenu sur ton téléphone</b> quand l’équipe a une carte à valider ou à remplir, même appli fermée.",`<button class="btn" data-nt="on"${NT.busy?" disabled":""}>🔔 Activer les notifications</button>`)}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-nt]");if(!b)return;e.preventDefault();const a=b.dataset.nt;if(a==="on")ntOn();else if(a==="test")ntTest();else if(a==="off")ntOff()});
 function eqView(){if(!EQon){EQon=true;eqLoad()}
  const todo=EQ.filter(x=>x.statut==="a-valider"&&x.sorte!=="demande"),done=EQ.filter(x=>x.statut!=="a-valider"&&x.sorte!=="demande").slice(0,20);
  return `${flashH()}${pbHTML()}<div class="card"><div class="eqh"><div><small>L’équipe</small><h2>${todo.length?todo.length+" proposition"+(todo.length>1?"s":"")+" à valider":"Rien à valider"}</h2></div><button class="btn l" data-eq="reload">Actualiser</button></div>
- <p class="eqp" style="margin:0 0 4px"><small style="color:var(--mut)">Version de l’appli : v117</small></p><p class="eqp">Néa, Eva, Jacques, Léo et Hugo déposent ici leur travail. Rien n’entre dans tes clients, devis, factures ou rapports sans ton « Créer ». Seuls partent seuls les messages que tu as autorisés (relances, lien d’agenda, rappel de RDV) ; le reste attend ton accord ici.</p>${EQst?`<div class="empty">${esc(EQst)}</div>`:""}</div>
+ <p class="eqp" style="margin:0 0 4px"><small style="color:var(--mut)">Version de l’appli : v118</small></p>${ntHTML()}<p class="eqp">Néa, Eva, Jacques, Léo et Hugo déposent ici leur travail. Rien n’entre dans tes clients, devis, factures ou rapports sans ton « Créer ». Seuls partent seuls les messages que tu as autorisés (relances, lien d’agenda, rappel de RDV) ; le reste attend ton accord ici.</p>${EQst?`<div class="empty">${esc(EQst)}</div>`:""}</div>
  ${todo.map(x=>eqCard(x,true)).join("")}`}
 function eqApply(x){const c=x.contenu||{};let ref="";
  const cli=()=>{let k=findClient(c.client||c.nom);if(k)return k;if(!(c.nom||c.client))return null;k={id:"C"+Date.now().toString(36),civ:["M.","Mme"].includes(c.civ)?c.civ:"",nom:String(c.nom||c.client).trim(),type:c.type||"Particulier",adresse:c.adresse||"",cp:(c.cp||"").trim(),ville:c.ville||"",tel:c.tel||"",email:c.email||"",rdv:"",rdvH:"",src:c.src||"Non renseigné",presc:"",statut:"Nouveau contact"};S.clients.push(k);return k};
@@ -1785,6 +1808,7 @@ render();
 if(CLOUD){sb.auth.onAuthStateChange((ev,s)=>{if(ev==="INITIAL_SESSION"||ev==="SIGNED_IN"||ev==="SIGNED_OUT")setUser(s)});
  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&user)dirty()?push():pull()});
  addEventListener("online",()=>{if(user){dirty()?push():pull();flushPhotos()}})}
-if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(()=>ntRefresh()).catch(()=>{}));navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.aq==="tab"){tab=e.data.tab;if(tab==="equipe")eqLoad();render()}})}
+try{if(navigator.clearAppBadge)navigator.clearAppBadge().catch(()=>{})}catch(e){}
 </script><script src="office.js"></script>
 </body></html>
