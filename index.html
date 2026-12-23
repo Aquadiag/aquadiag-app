@@ -345,9 +345,9 @@ function gwGo(){gwRead();const d=GW.d,f=document.createElement("form");f.dataset
  else{add("q",d.dv||d.cq);add("presta",d.presta||"");add("ht",d.ttc||"");add("date",d.date||td())}
  GW=null;document.body.appendChild(f);f.dispatchEvent(new Event("submit",{bubbles:true,cancelable:true}));setTimeout(()=>f.remove(),500)}
 const edGet=(k,r,f)=>f==="ttc"&&(k==="devis"||k==="factures")?Math.round(r.ht*(1+tr(r))*100)/100:r[f];
-function taxDue(c){const T=td(),out=[],P=S.p,fait=P.fait||[],reg=P.tvaReg||"trimestriel",jr=String(Math.min(28,Math.max(1,+P.tvaJour||24))).padStart(2,"0"),y0=+T.slice(0,4);
- const add=(d,key,txt,type,amt)=>{if(fait.includes(key))return;if(T>=addD(d,-14)&&T<=addD(d,10))out.push({d,key,txt,type,amt})};
- for(let y=y0-1;y<=y0+1;y++)for(let mo=1;mo<=12;mo++){const mm=String(mo).padStart(2,"0"),d=y+"-"+mm+"-"+jr,pm=mo===1?(y-1)+"-12":y+"-"+String(mo-1).padStart(2,"0");
+function taxDue(c,allY){const T=td(),out=[],P=S.p,fait=P.fait||[],reg=P.tvaReg||"trimestriel",jr=String(Math.min(28,Math.max(1,+P.tvaJour||24))).padStart(2,"0"),y0=+T.slice(0,4);
+ const add=(d,key,txt,type,amt)=>{if(allY){out.push({d,key,txt,type,amt,ok:fait.includes(key)});return}if(fait.includes(key))return;if(T>=addD(d,-14)&&T<=addD(d,10))out.push({d,key,txt,type,amt})};
+ for(let y=allY||y0-1;y<=(allY||y0+1);y++)for(let mo=1;mo<=12;mo++){const mm=String(mo).padStart(2,"0"),d=y+"-"+mm+"-"+jr,pm=mo===1?(y-1)+"-12":y+"-"+String(mo-1).padStart(2,"0");
   if(reg==="mensuel")add(d,"tva-"+d.slice(0,7),"TVA de "+ml(pm),"tva",c.tvaFin);
   else if(reg==="trimestriel"&&[1,4,7,10].includes(mo))add(d,"tva-"+d.slice(0,7),"TVA du trimestre","tva",c.tvaFin);
   else if(reg==="annuel"&&(mo===7||mo===12))add(d,"tva-"+d.slice(0,7),"Acompte de TVA ("+(mo===7?"juillet":"décembre")+")","tva",null);
@@ -355,7 +355,7 @@ function taxDue(c){const T=td(),out=[],P=S.p,fait=P.fait||[],reg=P.tvaReg||"trim
   if([3,6,9,12].map(n=>(exClo()+n-1)%12+1).includes(mo))add(y+"-"+mm+"-15","is-"+y+"-"+mm,"Acompte d’impôt sur les sociétés (si l’IS de l’an dernier dépasse 3 000 €)","is",null);
   if(mo===(exClo()===12?5:exClo()%12+4>12?exClo()+4-12:exClo()+4))add(y+"-"+mm+"-15","is-"+y+"-"+mm,"Solde de l’impôt sur les sociétés de l’exercice précédent","is",c.provP>0?Math.round(c.provP*100)/100:null);
   {let x=new Date(Date.UTC(y,mo,0));while(x.getUTCDay()===0||x.getUTCDay()===6)x.setUTCDate(x.getUTCDate()-1);const lw=x.toISOString().slice(0,10),k="isc-"+y+"-"+mm;
-   if(!fait.includes(k)&&T>=addD(lw,-3)&&T<=addD(lw,7))out.push({d:lw,key:k,txt:"Mettre de côté l’impôt sur les sociétés de "+ml(y+"-"+mm),type:"isc",amt:lw.slice(0,7)===T.slice(0,7)?Math.max(0,Math.round((c.isM||0)*100)/100):null})}}
+   if(allY||!fait.includes(k)&&T>=addD(lw,-3)&&T<=addD(lw,7))out.push({ok:fait.includes(k),d:lw,key:k,txt:"Mettre de côté l’impôt sur les sociétés de "+ml(y+"-"+mm),type:"isc",amt:lw.slice(0,7)===T.slice(0,7)?Math.max(0,Math.round((c.isM||0)*100)/100):null})}}
  return out.sort((a,b)=>a.d<b.d?-1:1)}
 let BK=null;const COM={};
 function indCard(c){const m=td().slice(0,7),y=m.slice(0,4),F=S.factures,sh=a=>a.reduce((x,f)=>x+(+f.ht||0),0),pct=v=>(Math.round(v*10)/10).toLocaleString("fr-FR")+" %",
@@ -950,8 +950,10 @@ const fDl=()=>S.devis.filter(d=>d.statut==="Accepté"&&!S.factures.some(f=>f.dev
 const flashH=()=>flash?`<div class="card" style="color:var(--bad);border-color:var(--bad)">${esc(flash)}</div>`:"";
 const zones=()=>{const m={};S.clients.forEach(c=>{const cp=(c.cp||"").trim();if(!cp)return;const key=cp+"|"+normV(c.ville),g=m[key]||(m[key]={cp,ville:c.ville||"",n:0,ca:0});g.n++;g.ca+=sum(S.factures.filter(f=>f.client===c.id));if(!g.ville)g.ville=c.ville||"";if(c.lat!=null&&g.lat==null){g.lat=c.lat;g.lon=c.lon}});return Object.values(m).sort((a,b)=>b.n-a.n)};
 function findClient(q){q=(q||"").trim().toLowerCase();if(!q)return null;let m=S.clients.filter(c=>c.nom.toLowerCase()===q);if(m.length===1)return m[0];m=S.clients.filter(c=>c.nom.toLowerCase().includes(q));return m.length===1?m[0]:null}
-const CC={rdv:["RDV","#0e7c9b"],devis:["Devis envoyé","#d9822b"],int:["Intervention","#1f9d6b"],ech:["Échéance facture","#d64545"],ctr:["Contrat récurrent","#7c5cff"],avi:["Relance avis","#e0a800"],mat:["Matériel / assurance","#b0568a"]};
-function calEvents(){const ev={},add=(d,t,txt,h,did,cid)=>{if(!d)return;(ev[d]=ev[d]||[]).push({t,txt:(h?"🕘 "+h+" · ":"")+txt,h:h||"",did:did||"",cid:cid||""})};
+const CC={rdv:["RDV","#0e7c9b"],devis:["Devis envoyé","#d9822b"],int:["Intervention","#1f9d6b"],ech:["Échéance facture","#d64545"],ctr:["Contrat récurrent","#7c5cff"],avi:["Relance avis","#e0a800"],mat:["Matériel / assurance","#b0568a"],fisc:["Impôts & TVA","#5b6b7a"],memo:["Mémo","#2f80ed"]};
+function calEvents(){const ev={},add=(d,t,txt,h,did,cid,mi)=>{if(!d)return;(ev[d]=ev[d]||[]).push({t,txt:(h?"🕘 "+h+" · ":"")+txt,h:h||"",did:did||"",cid:cid||"",mi})};
+ try{const yy=+String(calM||td()).slice(0,4),cc=calc();taxDue(cc,yy).forEach(x=>add(x.d,"fisc",(x.ok?"✅ ":"🏛️ ")+x.txt+(x.ok?" (fait)":x.type==="isc"?"":x.amt!=null&&x.amt>0?" · ≈ "+fmt2(x.amt):"")))}catch(e){}
+ (S.memos||[]).forEach((x,i)=>add(x.date,"memo","📌 "+x.txt,x.h,"","",i));
  S.clients.forEach(c=>add(c.rdv,"rdv","RDV · "+c.nom+(c.cp?" · "+c.cp+" "+(c.ville||""):""),c.rdvH,"",c.id));
  S.devis.forEach(d=>{add(d.date,"devis","Devis "+d.id+" · "+nm(d.client)+" · "+fmt(d.ht)+" HT");add(d.interv,"int","Intervention · "+nm(d.client)+" · "+d.presta,d.intervH,d.id,d.client)});
  S.factures.forEach(f=>{if(f.statut!=="Payée")add(addD(f.date,S.p.delai),"ech","Échéance facture "+f.id+" · "+nm(f.client))});
@@ -970,24 +972,26 @@ function calHTML(){const[y,m]=calM.split("-").map(Number),start=(new Date(Date.U
  for(let i=0;i<rows*7;i++){const n=i-start+1;if(n<1||n>days){g+="<div></div>";continue}
   const d=calM+"-"+String(n).padStart(2,"0"),e=ev[d]||[];
   g+=`<button class="${d===T?"t ":""}${d===(calD||T)?"s":""}" data-a="calday" data-k="${d}" aria-label="${fr(d)}, ${e.length} événement${e.length>1?"s":""}"><span>${n}</span><span class="dots">${e.slice(0,4).map(x=>`<i class="dot" style="background:${CC[x.t][1]}"></i>`).join("")}</span></button>`}
- const sd=calD||T,list=(ev[sd]||[]).map(x=>`<div class="todo${rvA(x,sd)?" go":""}"${rvA(x,sd)}><span><i class="dot" style="background:${CC[x.t][1]};margin-right:6px"></i>${esc(x.txt)}</span>${intBtn(x,sd)}</div>`).join("");
+ const sd=calD||T,list=(ev[sd]||[]).map(x=>`<div class="todo${rvA(x,sd)?" go":""}"${rvA(x,sd)}><span><i class="dot" style="background:${CC[x.t][1]};margin-right:6px"></i>${esc(x.txt)}</span>${x.t==="memo"?`<button class="x" title="Supprimer" data-a="del" data-k="memos" data-i="${x.mi}">✕</button>`:intBtn(x,sd)}</div>`).join("");
  const label=new Date(Date.UTC(y,m-1,1)).toLocaleDateString("fr-FR",{month:"long",year:"numeric",timeZone:"UTC"});
  return `<div class="card"><div class="calh"><button class="btn l" data-a="calnav" data-k="-1" aria-label="Mois précédent">‹</button><h2>${label}</h2><span><button class="btn l" data-a="calnav" data-k="0">Aujourd’hui</button> <button class="btn l" data-a="calnav" data-k="1" aria-label="Mois suivant">›</button></span></div>
  <div class="cal">${g}</div><div class="leg">${Object.values(CC).map(([l,c])=>`<span><i class="dot" style="background:${c}"></i>${l}</span>`).join("")}</div>
- <h2 style="font-size:14px">${sd===T?"Aujourd’hui · "+fr(sd):new Date(sd+"T12:00:00Z").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",timeZone:"UTC"})}</h2>${list||'<div class="empty">Rien de prévu ce jour-là. Touche un autre jour pour voir ses événements.</div>'}</div>`}
+ <h2 style="font-size:14px">${sd===T?"Aujourd’hui · "+fr(sd):new Date(sd+"T12:00:00Z").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",timeZone:"UTC"})}</h2>${list||'<div class="empty">Rien de prévu ce jour-là. Touche un autre jour pour voir ses événements.</div>'}
+ <details class="tkd" data-tk="memo"${TKO.memo?" open":""}><summary class="btn l">＋ Ajouter au calendrier</summary><form data-f="memos"><label class="fl">Date<input type="date" name="date" value="${sd}" required></label><label class="fl">Heure (facultatif)<input type="time" name="h"></label><input name="txt" placeholder="Ex. Contrôle technique du camion, appeler le comptable…" required><button class="btn">Ajouter</button></form><p class="hint">Tu peux aussi le demander à l’équipe : « Mets au calendrier le 12 janvier : appeler le comptable ».</p></details></div>`}
 /* ===== Équipe : propositions de Néa, Eva, Jacques, Léo et Hugo (table equipe_boite) ===== */
 let EQ=[],EQst="",EQon=false,EQbusy=false;
 const eqTodo=()=>EQ.filter(x=>x.statut==="a-valider").length;
 const telSms=t=>String(t||"").replace(/[^\d+]/g,"");
 const EQA={nea:["Néa","Direction","#6cc4ff"],eva:["Eva","Communication","#ff7fae"],jacques:["Jacques","Vente","#5ee08f"],leo:["Léo","Comptabilité","#ffa94d"],hugo:["Hugo","Technique","#b49bff"]};
-const EQS={client:"Nouveau client",devis:"Devis",facture:"Facture",rapport:"Rapport",relance:"Relance",mail:"Mail reçu",rdv:"Rendez-vous",sms:"SMS",envoi:"Rapport + facture à envoyer",post:"Publication",info:"Info",charge:"Dépense",demande:"Ta demande"};
-const EQL={civ:"Civilité",nom:"Nom",type:"Type",adresse:"Adresse",cp:"Code postal",ville:"Ville",tel:"Téléphone",email:"Mail",client:"Client",presta:"Prestation",ht:"Montant HT",ttc:"Montant TTC",interv:"Intervention prévue",devis:"Devis",paiement:"Paiement",date:"Date",heure:"Heure",lieu:"Lieu",reseau:"Réseau",res:"Résultat",sin:"N° de sinistre",dord:"Donneur d’ordre",de:"De",objet:"Objet",a:"À",probleme:"Problème",doc:"Document",rang:"Relance n°",lib:"Libellé",four:"Magasin",ans:"Amorti sur (années)",taux:"Taux de TVA",tva:"TVA récupérable",ded:"Déductible"};
+const EQS={client:"Nouveau client",devis:"Devis",facture:"Facture",rapport:"Rapport",relance:"Relance",mail:"Mail reçu",rdv:"Rendez-vous",sms:"SMS",envoi:"Rapport + facture à envoyer",post:"Publication",info:"Info",charge:"Dépense",demande:"Ta demande",agenda:"Calendrier"};
+const EQL={texte:"Texte",civ:"Civilité",nom:"Nom",type:"Type",adresse:"Adresse",cp:"Code postal",ville:"Ville",tel:"Téléphone",email:"Mail",client:"Client",presta:"Prestation",ht:"Montant HT",ttc:"Montant TTC",interv:"Intervention prévue",devis:"Devis",paiement:"Paiement",date:"Date",heure:"Heure",lieu:"Lieu",reseau:"Réseau",res:"Résultat",sin:"N° de sinistre",dord:"Donneur d’ordre",de:"De",objet:"Objet",a:"À",probleme:"Problème",doc:"Document",rang:"Relance n°",lib:"Libellé",four:"Magasin",ans:"Amorti sur (années)",taux:"Taux de TVA",tva:"TVA récupérable",ded:"Déductible"};
 async function eqLoad(){if(!sb||!user){EQst="Connecte-toi pour voir les propositions de l’équipe.";return}
  if(EQbusy)return;EQbusy=true;EQst="Chargement…";try{const{data,error}=await sb.from("equipe_boite").select("*").order("created_at",{ascending:false}).limit(150);if(error)throw error;EQ=data||[];EQst="";await eqAuto()}
  catch(e){EQst=/equipe_boite/.test(String(e&&e.message))?"La boîte de l’équipe n’existe pas encore : colle supabase-equipe.sql dans Supabase > SQL Editor > Run.":"Impossible de charger la boîte de l’équipe. Réessaie."}
  EQbusy=false;if(tab==="equipe")render();else softRender()}
 /* Ce que l'équipe a fait seule (statut « auto ») : l'application le reporte dans tes données, puis le passe à « vu ». */
 function eqAutoOne(x){const c=x.contenu||{},L=/^F/.test(c.doc||"")?S.factures:S.devis,d=c.doc?L.find(v=>v.id===c.doc):null;
+ if(x.sorte==="agenda"){if(!c.date||!c.texte)return"date ou texte manquant";S.memos=S.memos||[];const mid="Q"+x.id;if(S.memos.some(m=>m.id===mid))return"déjà au calendrier";S.memos.push({id:mid,date:c.date,h:c.heure||"",txt:String(c.texte)});return"ajouté au calendrier le "+fr(c.date)}
  if(x.sorte==="relance"){if(!d)return"introuvable";if((+d.relances||0)>=(+c.rang||1))return d.id+" · déjà compté";d.relances=Math.min(3,+c.rang||(+d.relances||0)+1);d.derniere=(x.created_at||"").slice(0,10)||td();return d.id+" · relance "+d.relances+" envoyée"}
  if(x.sorte==="devis"&&c.action&&d){const k=S.clients.find(v=>v.id===d.client);
   if(c.action==="envoye"){if(d.envOk)return d.id+" · déjà noté";d.envOk=c.date||(x.created_at||"").slice(0,10)||td();if(!d.envJ)d.envJ=d.envOk;if(k&&["Nouveau contact","RDV devis","RDV réalisé"].includes(k.statut||"Nouveau contact"))k.statut="Devis envoyé";return d.id+" · envoyé par mail"}
@@ -1184,7 +1188,7 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
 function eqView(){if(!EQon){EQon=true;eqLoad()}
  const todo=EQ.filter(x=>x.statut==="a-valider"&&x.sorte!=="demande"),done=EQ.filter(x=>x.statut!=="a-valider"&&x.sorte!=="demande").slice(0,20);
  return `${flashH()}${pbHTML()}<div class="card"><div class="eqh"><div><small>L’équipe</small><h2>${todo.length?todo.length+" proposition"+(todo.length>1?"s":"")+" à valider":"Rien à valider"}</h2></div><button class="btn l" data-eq="reload">Actualiser</button></div>
- <p class="eqp" style="margin:0 0 4px"><small style="color:var(--mut)">Version de l’appli : v124</small></p>${ntHTML()}<p class="eqp">Néa, Eva, Jacques, Léo et Hugo déposent ici leur travail. Rien n’entre dans tes clients, devis, factures ou rapports sans ton « Créer ». Seuls partent seuls les messages que tu as autorisés (relances, lien d’agenda, rappel de RDV) ; le reste attend ton accord ici.</p>${EQst?`<div class="empty">${esc(EQst)}</div>`:""}</div>
+ <p class="eqp" style="margin:0 0 4px"><small style="color:var(--mut)">Version de l’appli : v125</small></p>${ntHTML()}<p class="eqp">Néa, Eva, Jacques, Léo et Hugo déposent ici leur travail. Rien n’entre dans tes clients, devis, factures ou rapports sans ton « Créer ». Seuls partent seuls les messages que tu as autorisés (relances, lien d’agenda, rappel de RDV) ; le reste attend ton accord ici.</p>${EQst?`<div class="empty">${esc(EQst)}</div>`:""}</div>
  ${todo.map(x=>eqCard(x,true)).join("")}`}
 function eqApply(x){const c=x.contenu||{};let ref="";
  const cli=()=>{let k=findClient(c.client||c.nom);if(k)return k;if(!(c.nom||c.client))return null;k={id:"C"+Date.now().toString(36),civ:["M.","Mme"].includes(c.civ)?c.civ:"",nom:String(c.nom||c.client).trim(),type:c.type||"Particulier",adresse:c.adresse||"",cp:(c.cp||"").trim(),ville:c.ville||"",tel:c.tel||"",email:c.email||"",rdv:"",rdvH:"",src:c.src||"Non renseigné",presc:"",statut:"Nouveau contact"};S.clients.push(k);return k};
@@ -1196,6 +1200,7 @@ function eqApply(x){const c=x.contenu||{};let ref="";
   if(L===S.factures&&d.statut==="Payée")return{err:"La facture "+d.id+" est déjà payée : refuse cette relance"};
   if(c.rang&&(+d.relances||0)!==(+c.rang-1))return{err:"Relance déjà comptée dans l’application : refuse celle-ci"};
   d.relances=Math.min(3,(+d.relances||0)+1);d.derniere=td();ref=d.id+" · relance "+d.relances}
+ else if(x.sorte==="agenda"){if(!c.date||!c.texte)return{err:"Il manque la date ou le texte : refuse avec une note"};S.memos=S.memos||[];const mid="Q"+x.id;if(!S.memos.some(m=>m.id===mid))S.memos.push({id:mid,date:c.date,h:c.heure||"",txt:String(c.texte)});ref="Calendrier le "+fr(c.date)}
  else if(x.sorte==="charge"){const ttc=num(c.ttc);if(!ttc||!c.date)return{err:"Il manque la date ou le montant : refuse avec une note"};const taux=c.taux!=null&&c.taux!==""?num(c.taux):(c.type==="Repas"?10:20),tc=tvCalc({ttc,r1:taux,m2:0,m3:0,r2:0,r3:0}),tva=c.tva!=null&&c.tva!==""?Math.round(num(c.tva)*100)/100:tc.tva;
   const four=String(c.four||"").trim(),pk=c.photo?String(c.photo):"";
   if(["Essence","Repas","Péage"].includes(c.type)){const id=pk&&!S.charges.some(v=>v.id===pk)?pk:"T"+Date.now().toString(36);S.charges.push({id,type:c.type,date:c.date,ttc,tva,tvl:c.tva!=null&&c.tva!==""?[]:[[taux,ttc]],photo:id===pk,ded:c.ded!==false,four});ref=c.type+" "+fmt2(ttc)+" ajouté"}
@@ -1814,6 +1819,7 @@ document.addEventListener("submit",async e=>{e.preventDefault();const f=e.target
   (c.photos||[]).forEach(p=>{if(!photos.some(q=>q.id===p.id))photos.push({id:p.id,w:p.w,h:p.h})});
   S.rapports.push({id:nextId("R",S.rapports),date:v.date,client:c.id,lieu:(v.lieu||"").trim(),reseau:v.reseau,fid:v.fid||"",ref:v.ref||"",presta:v.presta||"",res:v.res,meth,loc:(v.loc||"").trim(),prof:(v.prof||"").trim(),km:num(v.km)||0,gps:(v.gps||"").trim(),concl:(v.concl||"").trim(),degats:(v.degats||"").trim(),trouve:(v.trouve||"").trim(),reco:(v.reco||"").trim(),dord:(v.dord||"").trim(),sin:(v.sin||"").trim(),mes:(v.mes||"").trim(),photos});wzClear();setTimeout(()=>openEnv(S.rapports.length-1),80)}
  if(k==="exportmonth"){const o={devis:!!f.devis.checked,factures:!!f.factures.checked,rapports:!!f.rapports.checked,tickets:!!f.tickets.checked,compta:!!f.compta.checked};if(!v.m){toast("Choisis un mois");return}toast("Préparation du dossier…");try{const r=await exportMonth(v.m,o);if(r){S.p.exp=S.p.exp||{};const q=S.p.exp[v.m]||{};S.p.exp[v.m]={d:td(),rp:!!(o.rapports||q.rp),tk:!!(o.tickets||q.tk)};persist()}toast(r?"Dossier téléchargé 📦":"Rien à exporter pour ce mois")}catch(x){toast("L’export a échoué")}return}
+ if(k==="memos"){S.memos=S.memos||[];S.memos.push({id:"M"+Date.now().toString(36),date:v.date,h:v.h||"",txt:String(v.txt||"").trim()});TKO.memo=false;calD=v.date;calM=v.date.slice(0,7);toast("Ajouté au calendrier ✓")}
  if(k==="contrats"){const c=findClient(v.cq);if(!c){flash="Client introuvable : ajoute-le d’abord dans l’onglet Clients.";render();return}S.contrats=S.contrats||[];S.contrats.push({id:"K"+Date.now().toString(36),client:c.id,lib:v.lib,freq:v.freq,prochain:v.prochain,ttc:num(v.ttc)})}
  if(k==="echeances"){S.echeances=S.echeances||[];S.echeances.push({id:"E"+Date.now().toString(36),lib:v.lib,type:v.type,date:v.date,rappel:num(v.rappel)||30})}
  if(k==="catalogue"){S.catalogue=S.catalogue||[];S.catalogue.push({id:"P"+Date.now().toString(36),lib:v.lib.trim(),ttc:num(v.ttc)})}
