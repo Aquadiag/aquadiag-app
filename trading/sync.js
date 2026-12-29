@@ -42,16 +42,37 @@ function live(){if(chan)return;chan=sb.channel("trading").on("postgres_changes",
 const again=()=>{if(!document.hidden&&Date.now()-last>3000)load()};
 document.addEventListener("visibilitychange",again);addEventListener("focus",again);addEventListener("online",again);setInterval(again,60000);
 
+/* données des agents : calendrier et banques centrales */
+const mkt=new Set;let mk=null,mkAt=0;
+async function market(){if(!uid||Date.now()-mkAt<20000)return;mkAt=Date.now();const d=n=>new Date(Date.now()+n*864e5).toISOString();
+ try{const[a,b,c]=await Promise.all([sb.from("trading_events").select("id,title,ccy,at,impact,forecast,previous").gte("at",d(-8)).lte("at",d(15)).order("at").limit(600),sb.from("trading_news").select("id,bank,ccy,title,link,at,important").order("at",{ascending:false}).limit(150),sb.from("trading_status").select("task,ok_at")]);
+  check(a);check(b);check(c);const n={events:a.data,news:b.data,status:c.data};mk=n;for(const f of mkt)f(n)}catch(e){mkAt=0}}
+window.MARKET=f=>{mkt.add(f);if(mk)f(mk);else market()};
+setInterval(()=>{if(!document.hidden)market()},300000);for(const e of["focus","online"])addEventListener(e,market);document.addEventListener("visibilitychange",()=>{if(!document.hidden)market()});
+
+/* notifications */
+const FN=(C.url||"")+"/functions/v1/trading-agents",pw=new Set;let ps={st:"wait"};
+const pset=(st,msg)=>{ps={st,msg};for(const f of pw)f()};
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const row=s=>{const j=s.toJSON();return{endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,user_id:uid}};
+async function pcheck(){if(!("serviceWorker"in navigator)||!("PushManager"in window)||!("Notification"in window))return pset(ios?"ios":"no");if(Notification.permission==="denied")return pset("denied");
+ try{const g=await navigator.serviceWorker.ready,s=await g.pushManager.getSubscription();if(s&&Notification.permission==="granted"){check(await sb.from("trading_push").upsert(row(s),{onConflict:"endpoint"}));pset("on")}else pset("off")}catch(e){pset("off")}}
+const b64=s=>Uint8Array.from(atob((s+"=".repeat((4-s.length%4)%4)).replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
+window.PUSH={state:()=>ps,watch:f=>pw.add(f),
+ async on(){try{if(await Notification.requestPermission()!=="granted")return pset(Notification.permission==="denied"?"denied":"off");pset("wait");const g=await navigator.serviceWorker.ready,k=await(await fetch(FN)).json(),s=await g.pushManager.getSubscription()||await g.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(k.cle)});check(await sb.from("trading_push").upsert(row(s),{onConflict:"endpoint"}));pset("on");window.PUSH.test()}catch(e){pset("off","L’activation a échoué. Vérifie internet et réessaie.")}},
+ async off(){try{const s=await(await navigator.serviceWorker.ready).pushManager.getSubscription();if(s){check(await sb.from("trading_push").delete().eq("endpoint",s.endpoint));await s.unsubscribe()}pset("off")}catch(e){pset("on","La coupure a échoué. Réessaie.")}},
+ async test(){try{const{data}=await sb.auth.getSession(),x=await(await fetch(FN,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+data.session.access_token},body:'{"test":true}'})).json();pset("on",x.envoyees?"Notification d’essai envoyée. Elle arrive dans quelques secondes.":"L’essai n’est pas parti. Coupe puis réactive les notifications.")}catch(e){pset("on","L’essai n’est pas parti. Vérifie internet et réessaie.")}}};
+
 /* connexion */
 const show=v=>{$("login").hidden=!v;document.body.classList.toggle("locked",v)};
 function user(s){const n=s?.user?.id||null;if(!n){if(uid)location.reload();else show(true);return}if(uid&&uid!==n){location.reload();return}
- show(false);if(uid)return;uid=n;open();live();load()}
+ show(false);if(uid)return;uid=n;open();live();load();market();pcheck()}
 $("login-form").addEventListener("submit",async e=>{e.preventDefault();const b=$("login-go"),er=$("login-err");er.textContent="";if(!sb){er.textContent="Le service de connexion n’a pas pu se charger. Vérifie ta connexion internet et rouvre la page.";return}
  b.disabled=true;b.textContent="Connexion";
  const{error}=await sb.auth.signInWithPassword({email:$("login-mail").value.trim(),password:$("login-pw").value}).catch(()=>({error:{status:0}}));
  b.disabled=false;b.textContent="Se connecter";
  if(error)er.textContent=error.status===400?"E-mail ou mot de passe incorrect.":"Connexion impossible pour le moment. Vérifie internet et réessaie.";else $("login-pw").value=""});
-$("logout").addEventListener("click",()=>sb?.auth.signOut({scope:"local"}));
+$("logout").addEventListener("click",async()=>{if(ps.st==="on")await window.PUSH.off();sb?.auth.signOut({scope:"local"})});
 if(sb)sb.auth.onAuthStateChange((ev,s)=>setTimeout(()=>{if(["INITIAL_SESSION","SIGNED_IN","SIGNED_OUT"].includes(ev))user(s)},0));else show(true);
 
 /* installation */
