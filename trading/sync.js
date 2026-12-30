@@ -45,8 +45,8 @@ document.addEventListener("visibilitychange",again);addEventListener("focus",aga
 /* données des agents : calendrier et banques centrales */
 const mkt=new Set;let mk=null,mkAt=0;
 async function market(){if(!uid||Date.now()-mkAt<20000)return;mkAt=Date.now();const d=n=>new Date(Date.now()+n*864e5).toISOString();
- try{const[a,b,c]=await Promise.all([sb.from("trading_events").select("id,title,ccy,at,impact,forecast,previous").gte("at",d(-8)).lte("at",d(15)).order("at").limit(600),sb.from("trading_news").select("id,bank,ccy,title,link,at,important").order("at",{ascending:false}).limit(150),sb.from("trading_status").select("task,ok_at")]);
-  check(a);check(b);check(c);const n={events:a.data,news:b.data,status:c.data};mk=n;for(const f of mkt)f(n)}catch(e){mkAt=0}}
+ try{const[a,b,c,t]=await Promise.all([sb.from("trading_events").select("id,title,ccy,at,impact,forecast,previous").gte("at",d(-8)).lte("at",d(15)).order("at").limit(600),sb.from("trading_news").select("id,bank,ccy,title,link,at,important").order("at",{ascending:false}).limit(150),sb.from("trading_status").select("task,ok_at"),sb.from("trading_themes").select("devise,theme,jour,semaine,jours,suivis,total,derniers").order("semaine",{ascending:false}).limit(200)]);
+  check(a);check(b);check(c);const n={events:a.data,news:b.data,status:c.data,themes:t.error?[]:t.data||[]};mk=n;for(const f of mkt)f(n)}catch(e){mkAt=0}}
 window.MARKET=f=>{mkt.add(f);if(mk)f(mk);else market()};
 setInterval(()=>{if(!document.hidden)market()},300000);for(const e of["focus","online"])addEventListener(e,market);document.addEventListener("visibilitychange",()=>{if(!document.hidden)market()});
 
