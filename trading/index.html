@@ -133,7 +133,7 @@ table{width:100%;border-collapse:collapse;margin-top:12px}th{font-size:14px;colo
 <div id="limits" class="wrap" role="status" hidden></div>
 <main class="wrap" id="main">
 <div id="p-accueil"></div>
-<div id="p-idees" hidden><div class="row between"><div class="seg" id="istat"></div><input id="q" type="search" placeholder="Chercher un actif, une note" aria-label="Chercher une idée"></div><div id="ilist"></div></div>
+<div id="p-idees" hidden><div id="notes"></div><div class="row between"><div class="seg" id="istat"></div><input id="q" type="search" placeholder="Chercher un actif, une note" aria-label="Chercher une idée"></div><div id="ilist"></div></div>
 <div id="p-resultats" hidden></div>
 <div id="p-banques" hidden></div>
 <div id="p-suivi" hidden></div>
@@ -153,7 +153,7 @@ label.f,.f>span{display:block;font-size:14px;font-weight:500}.f>input,.f>select,
 .pick span{display:grid;place-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:var(--cut);color:var(--mute);font-weight:600;font-size:15px}
 .pick input:checked+span{background:#a9322e40;color:var(--ink);border-color:var(--hot)}.pick input:focus-visible+span{outline:3px solid var(--loss);outline-offset:2px}
 fieldset{border:0;margin:0;padding:0}legend{font-size:14px;font-weight:500;padding:0}
-.out{background:var(--soft);border:1px solid var(--line);border-radius:var(--cut);padding:14px 16px}.out .fig{font-size:30px}
+.fil{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:10px}.fil li{max-width:92%;padding:10px 14px;border:1px solid var(--line);border-radius:var(--cut);overflow-wrap:anywhere}.fil .mo{justify-self:end;background:var(--soft)}.fil .cl{justify-self:start;border-color:var(--hot)}.fil p{white-space:pre-wrap;margin-top:4px}.fil small{display:block;margin-top:6px;color:var(--mute);font-size:14px}.fil a{color:inherit}.lk{background:none;border:0;padding:0;min-height:0;color:inherit;text-decoration:underline;font:inherit}.filb{display:grid;gap:10px;margin-top:10px}#gfil summary{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;list-style:none;cursor:pointer}#gfil summary::-webkit-details-marker{display:none}#gfil{margin-bottom:18px}.out{background:var(--soft);border:1px solid var(--line);border-radius:var(--cut);padding:14px 16px}.out .fig{font-size:30px}
 .thumbs{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}.thumbs div{width:104px}.thumbs img{width:104px;height:78px;object-fit:cover;border-radius:8px;display:block;cursor:zoom-in}.thumbs button{font-size:13px;width:100%;margin-top:4px;padding:4px}
 .err{color:var(--loss);font-weight:600}.foot{position:sticky;bottom:0;background:var(--bg);padding-block:12px;border-top:1px solid var(--line)}
 #zoom{width:auto;max-width:100vw;max-height:100dvh;background:#030101;border-radius:0}#zoom img{display:block;max-width:100vw;max-height:88dvh;margin:auto}#zoom button{width:100%;border-radius:0}
@@ -192,7 +192,7 @@ const $=i=>document.getElementById(i),
  cls=n=>rnd(n)>0?'gain':rnd(n)<0?'loss':'',
  inp=v=>v==null?'':String(rnd(v,8)).replace('.',','),
  sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
-const S={ideas:[],trades:[],moves:[],banks:[],weeks:[],events:[],analyses:[],macro:[],recaps:[],dossiers:[],donnees:[],regles:[],avis:[],ag:null,mk:{events:[],news:[],status:[]},cfg:null},STAT={idee:'À surveiller',cours:'En position',cloturee:'Clôturée',abandon:'Abandonnée'};
+const S={ideas:[],trades:[],moves:[],banks:[],weeks:[],events:[],analyses:[],macro:[],recaps:[],dossiers:[],donnees:[],regles:[],avis:[],messages:[],ag:null,mk:{events:[],news:[],status:[]},cfg:null},STAT={idee:'À surveiller',cours:'En position',cloturee:'Clôturée',abandon:'Abandonnée'};
 let db,assets,loaded=false,period='tout',istat='tous',line=[],cur=null,draft=null,pts=[];
 const cash=(n,s)=>{const v=rnd(n);return(s?sg(v):'')+v.toLocaleString('fr-FR',{style:'currency',currency:({EUR:'EUR',USD:'USD',GBP:'GBP',CHF:'CHF'})[S.cfg?.devise]||'EUR',maximumFractionDigits:Number.isInteger(v)?0:2})};
 const pnl=t=>t.res*t.r1-(t.frais||0);
@@ -233,7 +233,7 @@ function render(){compute();const v=view();
  $('chartbox').hidden=v!=='accueil'||!line.length;
  $('acts').hidden=v==='accueil';$('b-idea').hidden=v!=='idees';$('b-trade').hidden=$('b-move').hidden=v!=='resultats';$('b-bank').hidden=$('b-event').hidden=v!=='banques';$('b-week').hidden=v!=='suivi';$('b-set').hidden=v==='idees'||v==='banques'||v==='suivi';
  for(const b of['b-event','b-week','b-bank','b-idea','b-trade','b-move','b-set'])$(b).disabled=!loaded;
- if(!loaded)return;
+ if(!loaded)return;filSync();
  const open=S.ideas.filter(i=>i.statut==='idee'||i.statut==='cours');
  if(v==='idees'){$('title').textContent='Mes trades';$('cap').textContent=open.length+(open.length>1?' idées en cours':' idée en cours');$('sub').textContent=open.filter(i=>i.statut==='cours').length+' en position, '+S.ideas.length+' au total dans le journal'}
  else if(v==='resultats'){const t=sum(S.trades,t=>t.res);$('title').textContent='Mes résultats';$('cap').textContent=fr(t)+' au total';$('sub').textContent=S.cfg?'Capital '+cash(capital())+' · 1R = '+cash(oneR()):'Entre ton capital et la valeur de 1R pour démarrer'}
@@ -400,7 +400,20 @@ const trendBox=v=>{const k=tn(v),w=RENV.exec((v.setup||'')+' '+(v.notes||''))?.[
  if(k==='contre')h+=`<p style="margin-top:8px">Tu cherches un renversement. C’est ton piège habituel. As-tu regardé s’il existe un repli à prendre dans le sens de la tendance ?</p><p style="margin-top:8px"><b>Tes limites :</b> ${nf(ctR())} R maximum, ${nf(ctN(),0)} par semaine. ${n>=ctN()?`<span class="loss"><b>Déjà ${n} cette semaine.</b></span>`:`Cette semaine : ${n}.`}</p>`;return h};
 const tnPill=i=>{const k=tn(i);return k?`<p style="margin-top:8px"><span class="pill ${TN[k][1]}">${TN[k][0]}</span></p>`:i.statut==='idee'||i.statut==='cours'?'<p style="margin-top:8px"><span class="pill eq">Tendance à préciser</span></p>':''};
 const trendLine=()=>{const n=ctWeek(),m=ctN(),x=monday(today()),a=S.trades.filter(t=>t.date>=x&&tn(t)==='avec').length+S.ideas.filter(i=>i.statut==='cours'&&i.date>=x&&tn(i)==='avec').length;return`<div class="lims ${n>=m?'stop':''}">${n>m?'<p>Tu as dépassé ta limite de trades contre la tendance.</p>':n===m?'<p>Plus de trade contre la tendance cette semaine. Cherche un repli dans le sens de la tendance.</p>':''}<div class="lim"><span class="mute">Contre la tendance, cette semaine</span> <b class="num">${n} / ${nf(m,0)}</b><div><i style="width:${Math.min(100,n/m*100)}%"></i></div></div><p class="mute" style="font-size:14px;margin-top:8px">Avec la tendance : ${a}</p></div>`};
-const icard=i=>{const r=rr(i),ph=i.photos?.[0];return`<article class="card">${ph?`<img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-z="${esc(ph)}" alt="Photo de l'idée ${esc(i.actif)}" loading="lazy">`:''}<div><div class="row between"><h3>${esc(i.actif)}</h3><span class="mute">${esc(STAT[i.statut]||'')}</span></div><p>${i.sens==='vente'?'Vente':'Achat'}${i.ut?' · '+esc(i.ut):''}${i.setup?' · '+esc(i.setup):''}${r?' · ratio '+nf(r):''}</p>${i.notes?`<p class="clip mute">${esc(i.notes)}</p>`:''}${tnPill(i)}${i.statut==='idee'||i.statut==='cours'?avPill(i):''}${i.statut==='abandon'?`<p>${i.hyp!=null?`Aurait donné <b class="${cls(i.hyp)}">${fr(i.hyp)}</b>`:'Résultat manqué à compléter'}${i.raison?' · '+esc(i.raison):''}</p>`:''}<p class="mute" style="font-size:14px">${fdate(i.date)}${i.photos?.length>1?' · '+i.photos.length+' photos':''}</p><div class="row" style="margin-top:auto"><button data-a="idea" data-id="${esc(i.id)}">Ouvrir</button>${i.statut==='idee'||i.statut==='cours'?`<button data-a="close" data-id="${esc(i.id)}">Saisir le résultat</button>`:''}</div></div></article>`};
+/* ---------- notes et réponses : un fil par idée, et un fil général ---------- */
+const QUAND='Claude répond dans l’heure environ, de 8 h 38 à 21 h 38, du lundi au vendredi.';
+const filOf=id=>S.messages.filter(m=>(m.idee||'')===id).sort((a,b)=>a.cree-b.cree);
+const filHtml=id=>{const l=filOf(id);return l.length?`<ol class="fil">${l.slice(-40).map(m=>{const c=m.de==='claude';return`<li class="${c?'cl':'mo'}"><b>${c?'Claude':'Toi'}</b><p>${esc(m.texte)}</p><small>${ago(new Date(m.cree).toISOString())}${(m.sources||[]).filter(u=>/^https:\/\//.test(u)).map((u,n)=>` · <a href="${esc(u)}" target="_blank" rel="noopener noreferrer">source ${n+1}</a>`).join('')}${c?'':` · <button type="button" class="lk" data-dm="${esc(m.id)}">Supprimer</button>`}</small></li>`}).join('')}</ol>${l.at(-1).de==='claude'?'':`<p class="mute" style="font-size:14px">Réponse à venir. ${QUAND}</p>`}`:''};
+const filBox=(k,id)=>`<div class="filb"><div id="fil-${k}" aria-live="polite">${id==null?'':filHtml(id)}</div><label class="f">Écris ce que tu penses faire, une note ou une question<textarea id="msg-${k}" maxlength="2000" placeholder="Je pense attendre le CPI avant d’entrer. Tu en penses quoi ?"></textarea></label><p class="err" id="merr-${k}" role="alert"></p>${id==null?'<p class="mute" style="font-size:14px">Ta note part quand tu enregistres l’idée.</p>':`<div class="row"><button type="button" data-send="${k}">Envoyer à Claude</button></div>`}</div>`;
+const filLast=i=>{const m=filOf(i.id).at(-1);return m?`<p class="clip" style="margin-top:8px"><b>${m.de==='claude'?'Claude':'Toi'} :</b> ${esc(m.texte)}</p>${m.de==='claude'?'':'<p class="mute" style="font-size:14px">Réponse à venir</p>'}`:''};
+const postMsg=(idee,texte)=>db.collection('messages').doc().set({idee,de:'moi',texte,cree:Date.now()});
+function filSync(){const g=$('fil-g');if(!g){$('notes').innerHTML=`<details class="pan" id="gfil"><summary><h2>Mes notes</h2><span class="mute" id="gst"></span></summary><p class="mute" style="margin:6px 0 10px">Pour tout ce qui ne concerne pas une idée précise. Pour une idée, ouvre-la et écris en bas de la fiche.</p>${filBox('g','')}</details>`}
+ const put=(k,id)=>{const e=$('fil-'+k),h=filHtml(id);if(e&&e.dataset.h!==h){e.innerHTML=h;e.dataset.h=h}};put('g','');const l=filOf('').at(-1);$('gst').textContent=!l?'Écrire à Claude':l.de==='claude'?'Claude a répondu '+ago(new Date(l.cree).toISOString()):'Réponse à venir';
+ if(cur?.kind==='idea'&&cur.rec.id)put('i',cur.rec.id)}
+async function sendMsg(b){const k=b.dataset.send,t=$('msg-'+k),x=t.value.trim(),er=$('merr-'+k);er.textContent='';if(!x){er.textContent='Écris ta note avant de l’envoyer.';t.focus();return}
+ b.disabled=true;try{await postMsg(k==='g'?'':cur.rec.id,x);t.value=''}catch(e){er.textContent=why(e)}b.disabled=false}
+async function delMsg(b){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Confirmer';return}try{await db.doc('messages/'+b.dataset.dm).delete()}catch(e){b.textContent='Échec, réessaie';delete b.dataset.ok}}
+const icard=i=>{const r=rr(i),ph=i.photos?.[0];return`<article class="card">${ph?`<img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-z="${esc(ph)}" alt="Photo de l'idée ${esc(i.actif)}" loading="lazy">`:''}<div><div class="row between"><h3>${esc(i.actif)}</h3><span class="mute">${esc(STAT[i.statut]||'')}</span></div><p>${i.sens==='vente'?'Vente':'Achat'}${i.ut?' · '+esc(i.ut):''}${i.setup?' · '+esc(i.setup):''}${r?' · ratio '+nf(r):''}</p>${i.notes?`<p class="clip mute">${esc(i.notes)}</p>`:''}${tnPill(i)}${i.statut==='idee'||i.statut==='cours'?avPill(i):''}${filLast(i)}${i.statut==='abandon'?`<p>${i.hyp!=null?`Aurait donné <b class="${cls(i.hyp)}">${fr(i.hyp)}</b>`:'Résultat manqué à compléter'}${i.raison?' · '+esc(i.raison):''}</p>`:''}<p class="mute" style="font-size:14px">${fdate(i.date)}${i.photos?.length>1?' · '+i.photos.length+' photos':''}</p><div class="row" style="margin-top:auto"><button data-a="idea" data-id="${esc(i.id)}">Ouvrir</button>${i.statut==='idee'||i.statut==='cours'?`<button data-a="close" data-id="${esc(i.id)}">Saisir le résultat</button>`:''}</div></div></article>`};
 function home(open){const f=since(),ts=line.filter(l=>l.k==='trade'&&l.date>=f).map(l=>l.x),s=stats(ts),o=(v,g)=>v==null?'—':g(v);
  let h=(S.cfg?'':start())+rulePan();
  if(S.cfg&&!S.trades.length)h+=`<div class="empty"><h2>Aucun résultat pour l'instant</h2><p>Dès ton premier trade clôturé, tu verras ici ton total en R, ton taux de réussite et ta courbe de capital.</p></div>`;
@@ -498,7 +511,7 @@ const FORMS={
 const val=()=>{const o={};for(const e of $('form').querySelectorAll('[id^=f-]')){if(e.type==='file')continue;if(e.type==='checkbox'){o[e.name]??=[];if(e.checked)o[e.name].push(e.value)}else if(e.type==='radio'){if(e.checked)o[e.name]=e.value;else o[e.name]??=''}else o[e.id.slice(2)]=e.value}return o};
 function open(kind,rec,isNew,over){const f=FORMS[kind],v={...rec,...over};if(isNew&&!v.date)v.date=today();
  cur={kind,rec,isNew,photos:[...(over?.photos||rec.photos||[])],added:over?.added||[],dirty:!!over,dateTouched:!!over?.dateTouched||!!(isNew&&rec.date),busy:0};
- $('form').innerHTML=`<div class="row between"><h2>${f.t[isNew?0:1]}</h2><button type="button" id="x">Fermer</button></div>${f.h(v)}<p class="err" id="ferr" role="alert"></p><div class="row foot"><button class="main" id="ok">Enregistrer</button>${!isNew&&f.col&&((kind!=='bank'&&kind!=='week')||rec.maj)?`<button type="button" id="del">${BK.some(b=>b.id===rec.id)?'Vider la fiche':'Supprimer'}</button>`:''}</div>`;
+ $('form').innerHTML=`<div class="row between"><h2>${f.t[isNew?0:1]}</h2><button type="button" id="x">Fermer</button></div>${f.h(v)}${kind==='idea'?`<div><h3>Notes et réponses</h3>${filBox('i',isNew?null:rec.id)}</div>`:''}<p class="err" id="ferr" role="alert"></p><div class="row foot"><button class="main" id="ok">Enregistrer</button>${!isNew&&f.col&&((kind!=='bank'&&kind!=='week')||rec.maj)?`<button type="button" id="del">${BK.some(b=>b.id===rec.id)?'Vider la fiche':'Supprimer'}</button>`:''}</div>`;
  thumbs();live();if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0}
 function thumbs(){const t=$('thumbs');if(t)t.innerHTML=cur.photos.map(p=>`<div><img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-z="${esc(p)}" alt="Photo jointe"><button type="button" data-rm="${esc(p)}">Retirer</button></div>`).join('')}
 function tradeCalc(){const v=val(),al=num(v.alloc),r1=num(v.r1),m=v.issue==='be'?0:num(v.res);return{v,al,r1,res:m==null||!v.issue?null:v.issue==='perte'?-Math.abs(m):Math.abs(m),frais:num(v.frais)}}
@@ -512,7 +525,7 @@ function live(){if(!cur)return;if(cur.kind==='idea'){const v=val(),r=rr({entree:
    if(res!=null&&!Number.isNaN(res)){const d=res*r1-(frais||0),base=capital()-(cur.isNew?0:pnl(cur.rec));h+=`<div class="fig num ${cls(d)}" style="margin-block:6px">${cash(d,1)}</div><p class="num">${fr(res)}${res>0?', soit '+nf(res/al)+' fois le risque engagé':''} · capital ${cash(base+d)}</p>`;
     if(res<0&&rnd(-res)>rnd(al))h+=`<p class="err">La perte dépasse le R alloué. Vérifie, ou garde-la si le stop a glissé.</p>`}}
   $('out').innerHTML=h||'<p class="mute">Choisis le R alloué et l’issue pour voir le montant.</p>'}}
-$('form').addEventListener('input',e=>{cur.dirty=true;if(e.target.id==='f-date')cur.dateTouched=true;
+$('form').addEventListener('input',e=>{if(e.target.id==='msg-i')return;cur.dirty=true;if(e.target.id==='f-date')cur.dateTouched=true;
  if(e.target.name==='hissue'){const v=val(),q=rr({entree:num(v.entree),stop:num(v.stop),tp:num(v.tp)});$('f-hr').value=v.hissue==='perte'?'1':v.hissue==='be'?'0':q?inp(rnd(q)):''}
  if(e.target.name==='issue'){if(e.target.value==='perte')$('f-res').value=$('f-alloc').value;else if(e.target.value==='be')$('f-res').value='0';else{const i=S.ideas.find(i=>i.id===$('f-idee').value),r=i?rr(i):0,al=num($('f-alloc').value);$('f-res').value=r&&al?inp(rnd(r*al)):''}}
  if(e.target.id==='f-idee'){const i=S.ideas.find(i=>i.id===e.target.value);if(i){$('f-actif').value=i.actif;$('f-setup').value=i.setup||'';if(i.fond)$('f-fond-'+i.fond).checked=true;$('f-sens-'+(i.sens==='vente'?'vente':'achat')).checked=true}}
@@ -523,7 +536,7 @@ async function upload(fs){const c=cur,m=t=>{if(cur===c)$('upmsg').textContent=t}
  c.busy--;if(cur===c){m(bad);$('f-file').value='';$('ok').disabled=!!c.busy}}
 const drop=ids=>{for(const i of ids)assets?.delete(i).catch(()=>{})};
 function close(saved){const c=cur;if(!c)return;if(!saved)drop(c.added);cur=null;keep();$('dlg').close()}
-function tryClose(){if(cur?.dirty&&!cur.sure){cur.sure=1;$('x').textContent='Abandonner la saisie';return}close()}
+function tryClose(){if((cur?.dirty||$('msg-i')?.value.trim())&&!cur.sure){cur.sure=1;$('x').textContent='Abandonner la saisie';return}close()}
 $('dlg').addEventListener('cancel',e=>{e.preventDefault();tryClose()});
 const fail=(t,id)=>{$('ferr').textContent=t;if(id)$('f-'+id)?.focus();return null};
 function build(){const v=val(),k=cur.kind,date=cur.isNew&&!cur.dateTouched?today():v.date;
@@ -546,10 +559,10 @@ $('form').addEventListener('submit',async e=>{e.preventDefault();const c=cur;if(
  try{if(c.kind==='set')await db.doc('config/main').set(d);else if(c.kind==='agents')await db.doc('config/agents').set(d);else{const col=FORMS[c.kind].col;c.ref??=c.rec.id?db.doc(col+'/'+c.rec.id):db.collection(col).doc();await c.ref.set({...d,cree:c.rec.cree||(c.cree??=Date.now())});
    if(c.kind==='trade'){const has=i=>i&&S.ideas.some(x=>x.id===i);if(has(d.idee))await db.doc('ideas/'+d.idee).update({statut:'cloturee'});if(c.rec.idee!==d.idee&&!c.isNew&&has(c.rec.idee))await db.doc('ideas/'+c.rec.idee).update({statut:'cours'})}
    drop([...(c.rec.photos||[]),...c.added].filter(p=>!c.photos.includes(p)))}
-  const n=c.next;close(true);if(n)n()}
+  const mt=c.kind==='idea'&&$('msg-i')?.value.trim();if(mt){await postMsg(c.ref.id||c.rec.id,mt);$('msg-i').value=''}const n=c.next;close(true);if(n)n()}
  catch(x){c.busy=0;if(cur===c){fail(why(x));$('ok').disabled=false;$('ok').textContent='Enregistrer'}}});
 async function del(){const c=cur;if(!c.del){c.del=1;$('del').textContent='Confirmer la suppression';return}
- try{await db.doc(FORMS[c.kind].col+'/'+c.rec.id).delete();if(c.kind==='trade'&&S.ideas.some(i=>i.id===c.rec.idee))await db.doc('ideas/'+c.rec.idee).update({statut:'cours'});drop([...new Set([...(c.rec.photos||[]),...c.added])]);close(true)}catch(x){fail(why(x))}}
+ try{await db.doc(FORMS[c.kind].col+'/'+c.rec.id).delete();if(c.kind==='trade'&&S.ideas.some(i=>i.id===c.rec.idee))await db.doc('ideas/'+c.rec.idee).update({statut:'cours'});if(c.kind==='idea')for(const m of filOf(c.rec.id))await db.doc('messages/'+m.id).delete();drop([...new Set([...(c.rec.photos||[]),...c.added])]);close(true)}catch(x){fail(why(x))}}
 const setup=next=>{open('set',S.cfg||{devise:'EUR',mode:'fixe'},false);if(next)cur.next=next};
 function trade(i){const go=()=>open('trade',{r1:oneR(),alloc:null,...(i?{idee:i.id,actif:i.actif,sens:i.sens,setup:i.setup,fond:i.fond||''}:{})},true);S.cfg?go():setup(()=>{compute();go()})}
 
@@ -563,6 +576,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-z]'
  if(d.al){$('f-alloc').value=inp(+d.al);cur.dirty=true;if(val().issue==='perte')$('f-res').value=$('f-alloc').value;live();keep()}
  if(d.rm){cur.photos=cur.photos.filter(p=>p!==d.rm);cur.dirty=true;thumbs();keep()}
  if(!loaded)return;
+ if(d.send)return void sendMsg(b);if(d.dm)return void delMsg(b);
  if(b.id==='b-idea')open('idea',{},true);if(b.id==='b-trade')trade();if(b.id==='b-event')open('event',{},true);const wk=i=>open('week',S.weeks.find(w=>w.id===i)||{id:i},false);if(b.id==='b-week'){wk(nowWeek())}if(d.a==='week')wk(id);if(d.a==='rule'){const n=S.analyses.find(x=>x.id===id);if(n)open('week',S.weeks.find(w=>w.id===id)||{id},false,{regle:n.regle})}if(b.id==='b-bank')open('bank',{},true);if(d.a==='bank'){const k=bankList().find(x=>x.id===id);if(k){const m=k.maj?null:macOf(k.devise);open('bank',m?{...k,taux:k.taux??m.taux?.v,inflation:k.inflation??m.inflation?.v}:k,false)}}if(b.id==='b-move')open('move',{},true);if(b.id==='b-set'||d.a==='set')setup();
  const g=c=>S[c].find(x=>x.id===id);
  if(d.imp){impF=d.imp;render()}if(d.bk!=null){bankF=d.bk;bankT=d.bt||'data';render();scrollTo(0,0)}else if(d.bt){bankT=d.bt;render()}if(d.a==='agents')open('agents',ag(),false);if(d.a==='skip'&&g('ideas'))open('idea',g('ideas'),false,{statut:'abandon'});if(d.a==='auto'){const e=autoEv().find(x=>x.id===id);if(e)open('event',{nom:e.nom,devise:e.devise,date:e.date,heure:e.heure,impact:e.impact==='ferie'?'faible':e.impact,prevu:e.prevu,precedent:e.precedent,src:e.id},true)}if(d.a==='push-on')window.PUSH.on();if(d.a==='push-off')window.PUSH.off();if(d.a==='push-test')window.PUSH.test();
@@ -579,9 +593,9 @@ async function boot(h){draft=h?.d||null;render();
  window.claude.use('assets').then(a=>assets=a);
  const got={},tm=setTimeout(()=>say('Tes données mettent du temps à arriver. Vérifie ta connexion.'),10000);
  const on=k=>s=>{if(k==='cfg'||k==='ag')S[k]=s.exists?s.data():null;else S[k]=s.docs.map(d=>({...d.data(),id:d.id}));if(!s.metadata.fromCache)got[k]=1;
-  if(!loaded&&['ideas','trades','moves','banks','weeks','events','analyses','macro','recaps','dossiers','donnees','regles','avis','cfg'].every(k=>got[k])){loaded=true;clearTimeout(tm);say('');glide();render();move();restore()}else if(loaded)render()};
+  if(!loaded&&['ideas','trades','moves','banks','weeks','events','analyses','macro','recaps','dossiers','donnees','regles','avis','messages','cfg'].every(k=>got[k])){loaded=true;clearTimeout(tm);say('');glide();render();move();restore()}else if(loaded)render()};
  const er=()=>{clearTimeout(tm);say('La connexion à tes données est coupée. Rouvre la page pour continuer.')};
- for(const k of['ideas','trades','moves','banks','weeks','events','analyses','macro','recaps','dossiers','donnees','regles','avis'])db.collection(k).onSnapshot(on(k),er);db.doc('config/main').onSnapshot(on('cfg'),er);db.doc('config/agents').onSnapshot(on('ag'),er);window.MARKET?.(m=>{S.mk=m;if(loaded)render()});window.PUSH?.watch(()=>{if(loaded&&view()==='suivi')render()})}
+ for(const k of['ideas','trades','moves','banks','weeks','events','analyses','macro','recaps','dossiers','donnees','regles','avis','messages'])db.collection(k).onSnapshot(on(k),er);db.doc('config/main').onSnapshot(on('cfg'),er);db.doc('config/agents').onSnapshot(on('ag'),er);window.MARKET?.(m=>{S.mk=m;if(loaded)render()});window.PUSH?.watch(()=>{if(loaded&&view()==='suivi')render()})}
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
 }</script>
 </body></html>
